@@ -1,10 +1,10 @@
 /*******************************************************************************
- * APAIT · Proyecto GEE · Grupo M · Script S3_1 (basado en la Demo 3.1)
+ * APAIT · Proyecto GEE · Grupo M · Script S3_1 
  * CÁLCULO DE SUPERFICIES: TOTAL, POR MES DE LLEGADA, POR COBERTURA PREVIA
  * Y POR UNIDAD ESPACIAL
  *
  * Caso: erupción del Tajogaite (La Palma), 19 sep – 13 dic 2021.
- * La superficie se calcula sumando el área real de cada píxel (pixelArea),
+ * La superficie se calcula sumando el área real de cada píxel,
  * nunca contando píxeles, y siempre con una escala explícita.
  ******************************************************************************/
 
@@ -14,17 +14,15 @@ var aoi = ee.Geometry.Polygon([[
 ]]);
 var PRE      = ['2021-07-01', '2021-09-18'];
 var ERUPCION = ['2021-09-19', '2021-12-14'];
-var ESCALA   = 20;                            // m
+var ESCALA   = 20;                           
 var INICIO_ERUPCION = ee.Date(ERUPCION[0]);
-// Límites municipales del IGN subidos como asset (Assets → New → Shape files).
-// Si se deja en null se usa FAO GAUL (en España, nivel 2 = provincias).
-var MUNICIPIOS_ASSET = null;    // p. ej. 'projects/TU_PROYECTO/assets/municipios_IGN'
+var MUNICIPIOS_ASSET = null;    
 var CAMPO_NOMBRE     = 'NAMEUNIT';
 
 Map.centerObject(aoi, 12);
 Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
 
-// ===== 1. RESULTADO MULTITEMPORAL (cadena del script S3_2a, condensada) ======
+// ===== 1. RESULTADO MULTITEMPORAL ======
 var S2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED');
 var CS = ee.ImageCollection('GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED');
 var BANDAS = ['B2', 'B3', 'B4', 'B8', 'B11', 'B12'];
@@ -105,7 +103,7 @@ print('3. Superficie cubierta por lava (ha):', haTotal);
   }).get('ha'));
 });
 
-// ===== 4. FUNCIÓN DE SUPERFICIE POR CLASE (reductor agrupado) ================
+// ===== 4. FUNCIÓN DE SUPERFICIE POR CLASE  ================
 function areaPorClase(imgClases, banda, nombres) {
   var grupos = HA.addBands(imgClases.select(banda)).reduceRegion({
     reducer: ee.Reducer.sum().group({groupField: 1, groupName: 'clase'}),
@@ -133,8 +131,6 @@ print(ui.Chart.feature.byFeature({features: haMes, xProperty: 'nombre', yPropert
                colors: ['f46d43'], vAxis: {title: 'ha', minValue: 0}}));
 
 // ===== 6. POR COBERTURA DEL SUELO (antes de la erupción) =====================
-// WorldCover 2020 (v100) es anterior a la erupción (la v200 es de 2021 y ya
-// incluiría parte de las coladas).
 var wc = ee.ImageCollection('ESA/WorldCover/v100').first().select('Map').clip(aoi);
 var nombresWC = {
   '10': 'Árboles', '20': 'Matorral', '30': 'Pastizal', '40': 'Cultivos', '50': 'Urbano',
@@ -160,7 +156,6 @@ print('7. Hectáreas por unidad administrativa:', porUnidad.select([campo, 'sum'
 Map.addLayer(ee.Image().paint(unidades, 0, 2), {palette: ['000000']}, '7. Límites administrativos', false);
 
 // ===== 8. POR CELDAS DE UNA MALLA (distribución espacial) ===================
-// Malla de 1 km en WGS84 / UTM 28N (EPSG:32628, el que pide el enunciado)
 var c = aoi.centroid(1).coordinates();
 var huso = ee.Number(c.get(0)).add(180).divide(6).floor().add(1);
 var base = ee.Number(ee.Algorithms.If(ee.Number(c.get(1)).gte(0), 32600, 32700));
