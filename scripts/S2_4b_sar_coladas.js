@@ -1,9 +1,8 @@
 /*******************************************************************************
- * APAIT · Proyecto GEE · Grupo M · Script S2_4b
+ * APAIT · Proyecto GEE · Grupo M · Script S2_4b (basado en la Demo 2.4b)
  * CARTOGRAFÍA DE COLADAS CON SENTINEL-1 (SAR) EN UNA FECHA CON PENACHO
  *
  * Caso: erupción del Tajogaite (La Palma), 19 sep – 13 dic 2021 (IGN).
- * 
  ******************************************************************************/
 
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
