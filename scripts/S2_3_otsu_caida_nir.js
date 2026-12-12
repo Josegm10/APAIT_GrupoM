@@ -1,13 +1,9 @@
 /*******************************************************************************
- * APAIT · Proyecto GEE · Grupo M · Script S2_3 (basado en la Demo 2.3)
+ * APAIT · Proyecto GEE · Grupo M · Script S2_3
  * HISTOGRAMA Y UMBRAL DE OTSU PARA LA LAVA FRÍA (CAÍDA DE NIR)
  *
  * Caso: erupción del Tajogaite (La Palma), 19 sep – 13 dic 2021.
  *
- * Se usa el mismo procedimiento de la demo (histograma, Otsu, comparación con
- * un umbral de referencia), pero sobre el índice que usa S3_2a para la lava
- * fría: la caída de reflectancia NIR (B8) entre antes y después.
- * Las clases de severidad USGS de la demo se omiten: son de incendios.
  ******************************************************************************/
 
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
@@ -104,5 +100,4 @@ function hectareas(mascara) {
 }
 print('4. Superficie con caída de NIR > 0.08 (ha):', hectareas(lavaRef));
 print('4. Superficie con caída de NIR > Otsu (ha):', hectareas(lavaOtsu));
-// Si el umbral de Otsu resulta mejor (comprobadlo con S3_3), usad su valor
-// como CAIDA_NIR en S3_2a, S3_1, S3_3 y S3_4.
+
