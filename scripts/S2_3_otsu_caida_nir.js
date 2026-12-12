@@ -1,5 +1,5 @@
 /*******************************************************************************
- * APAIT · Proyecto GEE · Grupo M · Script S2_3
+ * APAIT · Proyecto GEE · Grupo M · Script S2_3 
  * HISTOGRAMA Y UMBRAL DE OTSU PARA LA LAVA FRÍA (CAÍDA DE NIR)
  *
  * Caso: erupción del Tajogaite (La Palma), 19 sep – 13 dic 2021.
