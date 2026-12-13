@@ -8,10 +8,10 @@ Erupción del Tajogaite (La Palma), 19 de septiembre – 13 de diciembre de 2021
 
 ## Cómo usarlos
 
-1. Abrid el [Code Editor de Earth Engine](https://code.earthengine.google.com/) con vuestra cuenta.
-2. Cread un script nuevo por cada archivo `.js` de la carpeta `scripts/` y pegad su contenido completo.
-3. Ejecutadlos en el orden de la tabla (pulsad **Run**). Cada script funciona solo: no hace falta exportar nada entre ellos.
-4. Revisad los resultados en tres sitios:
+1. Abrir el [Code Editor de Earth Engine](https://code.earthengine.google.com/) con vuestra cuenta.
+2. Crear un script nuevo por cada archivo `.js` de la carpeta `scripts/` y pegar su contenido completo.
+3. Ejecutar en el orden de la tabla (pulsar **Run**). Cada script funciona solo: no hace falta exportar nada entre ellos.
+4. Revisar los resultados en tres sitios:
    - **Layers** (panel del mapa): las capas van numeradas en el orden del proceso (`1.`, `2a.`, `2b.`…).
    - **Console**: cifras, umbrales y gráficos. Cada cifra va precedida del número de bloque que la calcula.
    - **Inspector**: haced clic en el mapa para ver el valor de cada capa en ese píxel.
