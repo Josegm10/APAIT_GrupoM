@@ -1,5 +1,5 @@
 /*******************************************************************************
- * APAIT · Proyecto GEE · Grupo M · Script S3_4 (basado en la Demo 3.4)
+ * APAIT · Proyecto GEE · Grupo M · Script S3_4 
  * MAPA FINAL, PANEL DE RESULTADOS Y EXPORTACIÓN
  *
  * Caso: erupción del Tajogaite (La Palma), 19 sep – 13 dic 2021.
@@ -11,12 +11,8 @@ var aoi = ee.Geometry.Polygon([[
 ]]);
 var PRE      = ['2021-07-01', '2021-09-18'];
 var ERUPCION = ['2021-09-19', '2021-12-14'];
-var POST     = ['2022-01-01', '2022-03-31'];   // composite para la figura de fondo
 var ESCALA   = 20;
 var INICIO_ERUPCION = ee.Date(ERUPCION[0]);
-
-Map.centerObject(aoi, 12);
-Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
 
 // ===== 1. RESULTADO MULTITEMPORAL (cadena del script S3_2a, condensada) ======
 var S2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED');
@@ -37,7 +33,6 @@ function compositeS2(fechas) {
     .linkCollection(CS, ['cs_cdf']).map(mascaraS2).median().clip(aoi);
 }
 var preLava = compositeS2(PRE);
-var post    = compositeS2(POST);
 var escenas = S2.filterBounds(aoi).filterDate(ERUPCION[0], ERUPCION[1])
   .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 80))
   .linkCollection(CS, ['cs_cdf']).map(mascaraS2);
@@ -83,18 +78,14 @@ var NOMBRES_MES = ['Sin lava', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
 Map.layers().reset();
 Map.setOptions('SATELLITE');
 Map.centerObject(aoi, 13);
-Map.addLayer(post, {bands: ['B12', 'B8', 'B4'], min: 0, max: 0.5},
-  '2a. S2 L2A después ' + POST[0] + '/' + POST[1] + ' (SWIR)', false);
-Map.addLayer(mesLlegada.selfMask(), {min: 0, max: 4, palette: PALETA_MES}, '2b. Mes de llegada de la lava');
+Map.addLayer(mesLlegada.selfMask(), {min: 0, max: 4, palette: PALETA_MES}, '2. Mes de llegada de la lava');
 
 // ===== 3. PERÍMETRO VECTORIAL ===============================================
 var perimetro = afectado.selfMask().toInt().reduceToVectors({
   geometry: aoi, scale: ESCALA, geometryType: 'polygon',
   eightConnected: true, labelProperty: 'afectado', maxPixels: 1e10, tileScale: 4
 });
-print('3. Nº de polígonos del perímetro:', perimetro.size());
 Map.addLayer(perimetro.style({color: '000000', fillColor: '00000000', width: 1}), {}, '3. Perímetro');
-Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['ffff00']}, '3b. AOI', false);
 
 // ===== 4. LEYENDA ===========================================================
 var leyenda = ui.Panel({style: {position: 'bottom-left', padding: '8px 12px'}});
@@ -164,23 +155,3 @@ Export.image.toDrive({
   image: mesLlegada, description: 'mes_llegada_lapalma', folder: 'APAIT',
   region: aoi, scale: ESCALA, crs: CRS, maxPixels: 1e10
 });
-
-// 6c. Perímetro (Shapefile)
-Export.table.toDrive({
-  collection: perimetro, description: 'perimetro_lava_lapalma', folder: 'APAIT', fileFormat: 'SHP'
-});
-
-// 6d. Tabla de hectáreas por mes (CSV)
-Export.table.toDrive({
-  collection: haMes, description: 'ha_mes_lapalma', folder: 'APAIT',
-  fileFormat: 'CSV', selectors: ['clase', 'ha']
-});
-
-// 6e. Composite después en color SWIR, como imagen RGB de 8 bits para figuras
-Export.image.toDrive({
-  image: post.visualize({bands: ['B12', 'B8', 'B4'], min: 0, max: 0.5}),
-  description: 'composite_post_rgb_lapalma', folder: 'APAIT',
-  region: aoi, scale: ESCALA, crs: CRS, maxPixels: 1e10
-});
-
-print('6. Exportaciones preparadas: abrid la pestaña Tasks y pulsad Run en cada una.');
