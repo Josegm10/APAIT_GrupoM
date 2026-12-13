@@ -17,7 +17,7 @@ var aoi = ee.Geometry.Polygon([[
 var PRE    = ['2021-07-01', '2021-09-18'];
 var POST   = ['2022-01-01', '2022-03-31']; // tras el fin de la erupción
 var ESCALA = 20;
-var UMBRAL_REF = 0.08; // CAIDA_NIR de la demo de Kīlauea (en S3_2s usamo 0.15)
+var UMBRAL_REF = 0.08; // CAIDA_NIR de la demo de Kīlauea (en S3_2a usamos 0.15)
 
 // ===== 1. COMPOSITES Y CAÍDA DE NIR ==========================================
 var S2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED');
