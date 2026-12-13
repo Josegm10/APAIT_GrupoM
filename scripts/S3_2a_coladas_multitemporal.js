@@ -1,5 +1,5 @@
 /*******************************************************************************
- * APAIT · Proyecto GEE · Grupo M · Script S3_2a (basado en la Demo 3.2a)
+ * APAIT · Proyecto GEE · Grupo M · Script S3_2a 
  * CARTOGRAFÍA MULTITEMPORAL: AVANCE DE LAS COLADAS DEL TAJOGAITE
  *
  * Caso: erupción del Tajogaite (Cumbre Vieja, La Palma),
@@ -86,14 +86,9 @@ var lavaPorFecha = escenas.map(function (img) {
 // ===== 5. MAPA DE PRIMERA DETECCIÓN =========================================
 var llegada = lavaPorFecha.min().clip(aoi);
 var visLlegada = {min: 0, max: 85, palette: ['ffff00', 'ff8000', 'ff0000', '800000', '000000']};
-Map.addLayer(llegada, visLlegada,
-  '5. Día de primera detección (amarillo = 19 sep · negro = 13 dic)');
 
 var nDetecciones = lavaPorFecha.count().clip(aoi);
-Map.addLayer(nDetecciones, {min: 1, max: 10, palette: ['ffffcc', 'fd8d3c', '800026']},
-  '5b. Nº de detecciones por píxel', false);
 var llegadaFiable = llegada.updateMask(nDetecciones.gte(MIN_DETECCIONES));
-Map.addLayer(llegadaFiable, visLlegada, '5c. Primera detección (al menos ' + MIN_DETECCIONES + ' detecciones)', false);
 
 // Limpieza del script S2_4a: filtro de moda 3x3 y fuera grupos de menos de 1 ha
 var MIN_PIXELES = 25;                        // 25 píxeles de 20 m = 1 ha
@@ -102,7 +97,7 @@ var moda = bruta.focalMode({radius: 1, kernelType: 'square', units: 'pixels'});
 var tam = moda.selfMask().connectedPixelCount({maxSize: 100, eightConnected: true});
 var limpia = moda.updateMask(tam.gte(MIN_PIXELES)).unmask(0).clip(aoi);
 llegadaFiable = llegadaFiable.updateMask(limpia);
-Map.addLayer(llegadaFiable, visLlegada, '5d. Primera detección tras la limpieza (moda 3x3, grupos ≥ 1 ha)');
+Map.addLayer(llegadaFiable, visLlegada, '5. Día de primera detección (amarillo = 19 sep · negro = 13 dic)');
 
 // ===== 6. SUPERFICIE ACUMULADA DE LAVA ======================================
 var HA = ee.Image.pixelArea().divide(1e4);
@@ -130,7 +125,6 @@ var acumulada = ee.FeatureCollection(ee.List(diasOrdenados.iterate(function (f, 
   }));
 }, ee.List([]))));
 
-print('6. Superficie de lava acumulada:', acumulada);
 print(ui.Chart.feature.byFeature({
   features: acumulada, xProperty: 'system:time_start', yProperties: ['ha_acumuladas']
 }).setChartType('LineChart').setOptions({
@@ -148,25 +142,17 @@ var postCosta = S2.filterBounds(aoi).filterDate(POST_COSTA[0], POST_COSTA[1])
   .linkCollection(CS, ['cs_cdf']).map(mascaraS2).median().clip(aoi);
 var mar = preLava.normalizedDifference(['B3', 'B11']).gt(0);
 var marPost = postCosta.normalizedDifference(['B3', 'B11']).gt(0);
-Map.addLayer(mar.selfMask(), {palette: ['1e90ff']}, '7a. Agua antes de la erupción', false);
 // Limpieza (S2_4a): fuera grupos de menos de 1 ha (espuma y oleaje en la orilla)
 var nueva = mar.and(marPost.not()).unmask(0).toByte();
 var tamNueva = nueva.selfMask().connectedPixelCount({maxSize: 100, eightConnected: true});
 var tierraNueva = nueva.updateMask(tamNueva.gte(MIN_PIXELES)).selfMask().rename('ha');
-Map.addLayer(tierraNueva, {palette: ['00ff00']}, '7b. Tierra nueva ganada al mar (S2, mediana jul–sep 2021 frente a ene–mar 2022)');
+Map.addLayer(tierraNueva, {palette: ['00ff00']}, '7. Tierra nueva ganada al mar (S2, mediana jul–sep 2021 frente a ene–mar 2022)');
 print('7. Tierra nueva ganada al mar (ha):', tierraNueva.multiply(HA).reduceRegion({
   reducer: ee.Reducer.sum(), geometry: aoi, scale: ESCALA, maxPixels: 1e10, tileScale: 4
 }).get('ha'));
 
-// ===== 8. SUPERFICIE TOTAL Y COBERTURA AFECTADA =============================
+// ===== 8. SUPERFICIE TOTAL ==================================================
 var lavaFinal = llegadaFiable.mask().rename('ha').selfMask();
 print('8. Superficie total cubierta por lava (ha):', lavaFinal.multiply(HA).reduceRegion({
   reducer: ee.Reducer.sum(), geometry: aoi, scale: ESCALA, maxPixels: 1e10, tileScale: 4
 }).get('ha'));
-
-// En La Palma, WorldCover 2020 es ANTERIOR a la erupción y sí sirve: el
-// desglose por cobertura se hace en el script S3_1. Aquí se deja la
-// aproximación con NDVI previo de la demo.
-var vegetacionPrevia = preLava.normalizedDifference(['B8', 'B4']).gt(0.5);
-Map.addLayer(lavaFinal.and(vegetacionPrevia).selfMask(), {palette: ['006400']},
-  '8. Lava sobre vegetación densa previa', false);
