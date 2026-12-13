@@ -5,16 +5,12 @@
  * Caso: erupción del Tajogaite (La Palma), 19 sep – 13 dic 2021.
  *
  * PUNTOS DE VALIDACIÓN
- * - Modo recomendado: dibujad con las herramientas de geometría dos capas de
- *   puntos de tipo FeatureCollection y renombradlas exactamente
- *   "puntosAfectado" (lava) y "puntosNoAfectado" (sin lava). Unos 30–50 por
- *   clase, fotointerpretados sobre los composites (capas 1a y 2a), distintos
- *   de los usados para ajustar los umbrales. Volved a pulsar Run.
- * - Esas capas se guardan como asset compartido (PUNTOS_ASSET, bloque 0) con
- *   el bloque 7, y la validación se hace siempre desde el asset: cualquier
- *   cuenta que copie este archivo obtiene exactamente las mismas cifras.
- * - Solo si PUNTOS_ASSET es null se genera PSEUDO-REFERENCIA automática.
- *   Esa exactitud sale inflada y NO sirve para el proyecto.
+ * - Dibujados a mano en dos capas de tipo FeatureCollection, "puntosAfectado"
+ *   (lava) y "puntosNoAfectado" (sin lava), fotointerpretados sobre las
+ *   imágenes de antes y después de la erupción.
+ * - Se guardan como asset compartido (PUNTOS_ASSET, bloque 0) con el bloque 7,
+ *   y la validación se hace siempre desde el asset: cualquier cuenta que copie
+ *   este archivo obtiene exactamente las mismas cifras.
  *
  * REFERENCIA: perímetros de Copernicus EMS (activación EMSR546) de varias
  * fechas, descargados como shapefile y subidos como assets (bloque 5).
@@ -26,16 +22,14 @@ var aoi = ee.Geometry.Polygon([[
 ]]);
 var PRE      = ['2021-07-01', '2021-09-18'];
 var ERUPCION = ['2021-09-19', '2021-12-14'];
-var POST     = ['2022-01-01', '2022-03-31'];   // solo para fotointerpretar y para RF
+var POST     = ['2022-01-01', '2022-03-31'];   // imagen posterior para el Random Forest
 var ESCALA   = 20;
 var INICIO_ERUPCION = ee.Date(ERUPCION[0]);
 
-// Perímetros de Copernicus EMS subidos como assets, con la fecha de la imagen
-// en que se basa cada uno. Ejemplo (cambiad las rutas y fechas por las vuestras):
-// {asset: 'projects/TU_PROYECTO/assets/EMSR546_20211012', fecha: '2021-10-12'},
 var RUTA = 'projects/healthy-area-510015-a6/assets/';
 // Puntos de validación fotointerpretados, compartidos como asset de lectura
 var PUNTOS_ASSET = RUTA + 'puntos_validacion_lapalma';
+// Perímetros de colada de Copernicus EMS y fecha de la imagen de cada uno
 var REFERENCIAS = [
   {asset: RUTA + 'Finales_septiembre', fecha: '2021-09-28'},   // imágenes 27 y 28 sep 2021
   {asset: RUTA + 'Mediados_octubre',   fecha: '2021-10-15'},   // GeoEye 15 oct 2021 (y 13–14 oct)
@@ -44,7 +38,6 @@ var REFERENCIAS = [
 ];
 
 Map.centerObject(aoi, 12);
-Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
 
 // ===== 1. RESULTADO MULTITEMPORAL (cadena del script S3_2a, condensada) ======
 var S2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED');
@@ -96,14 +89,8 @@ var limpia = moda.updateMask(tam.gte(MIN_PIXELES)).unmask(0).clip(aoi);
 llegadaFiable = llegadaFiable.updateMask(limpia);
 var afectado = llegadaFiable.mask().unmask(0).rename('afectado').clip(aoi);
 
-Map.addLayer(post, {bands: ['B12', 'B8', 'B4'], min: 0, max: 0.5},
-  '1a. S2 L2A después ' + POST[0] + '/' + POST[1] + ' (SWIR)', false);
-Map.addLayer(afectado.selfMask(), {palette: ['a50026']}, '1c. Cubierto por lava (resultado de S3_2a)');
 
 // ===== 2. PUNTOS DE VALIDACIÓN ==============================================
-Map.addLayer(preLava, {bands: ['B12', 'B8', 'B4'], min: 0, max: 0.5},
-  '2a. S2 L2A antes ' + PRE[0] + '/' + PRE[1] + ' (SWIR)', false);
-
 var pred = afectado.rename('pred');
 var validacion;
 
@@ -116,47 +103,15 @@ if (typeof puntosAfectado !== 'undefined' && typeof puntosNoAfectado !== 'undefi
 }
 // La validación se hace SIEMPRE con el asset compartido: así todas las cuentas
 // obtienen las mismas cifras (también el reparto al azar del Random Forest).
-if (PUNTOS_ASSET !== null) {
-  validacion = ee.FeatureCollection(PUNTOS_ASSET);
-  print('2. Validación con los puntos fotointerpretados del asset:', PUNTOS_ASSET);
-} else if (dibujados !== null) {
-  validacion = dibujados;
-  print('2. Validación con puntos DIBUJADOS (fotointerpretados).');
-} else {
-  // Pseudo-referencia: lava casi segura (NIR muy bajo después y gran caída
-  // respecto a antes) y sin cambio casi seguro (NIR estable y vegetación densa)
-  var caida = preLava.select('B8').subtract(post.select('B8'));
-  var seguroLava    = caida.gt(0.15).and(post.select('B8').lt(0.10));
-  var seguroIntacto = caida.abs().lt(0.02)
-    .and(preLava.normalizedDifference(['B8', 'B4']).gt(0.5));
-  var claseRef = ee.Image(0).where(seguroLava, 1).rename('clase').toInt()
-    .updateMask(seguroLava.or(seguroIntacto)).clip(aoi);
-  validacion = claseRef.stratifiedSample({
-    numPoints: 50, classBand: 'clase', region: aoi, scale: ESCALA,
-    seed: 7, geometries: true, tileScale: 4
-  });
-  print('2. AVISO: validación con PSEUDO-REFERENCIA automática (no sirve para el proyecto).');
-}
+validacion = ee.FeatureCollection(PUNTOS_ASSET);
+print('2. Validación con los puntos fotointerpretados del asset:', PUNTOS_ASSET);
 
 print('2. Nº de puntos por clase:', validacion.aggregate_histogram('clase'));
-Map.addLayer(validacion.filter(ee.Filter.eq('clase', 1)), {color: 'ff0000'}, '2b. Puntos de referencia: lava');
-Map.addLayer(validacion.filter(ee.Filter.eq('clase', 0)), {color: '00ff00'}, '2c. Puntos de referencia: sin lava');
-
-var candidatos = pred.toInt().stratifiedSample({   // stratifiedSample exige una banda de clase entera
-  numPoints: 40, classBand: 'pred', region: aoi, scale: ESCALA,
-  seed: 42, geometries: true, tileScale: 4
-});
-Map.addLayer(candidatos, {color: 'ffff00'}, '2d. Puntos propuestos para fotointerpretar', false);
 
 // ===== 3. VALOR PREDICHO EN CADA PUNTO ======================================
 var muestras = pred.sampleRegions({
   collection: validacion, properties: ['clase'], scale: ESCALA, geometries: true, tileScale: 4
 });
-print('3. Muestras (clase = referencia, pred = mapa):', muestras.limit(10));
-
-var iguales = ee.Filter.equals({leftField: 'clase', rightField: 'pred'});
-Map.addLayer(muestras.filter(iguales),       {color: 'ffffff'}, '3a. Aciertos (blanco)');
-Map.addLayer(muestras.filter(iguales.not()), {color: '000000'}, '3b. Errores (negro)');
 
 // ===== 4. MATRIZ DE CONFUSIÓN Y MÉTRICAS ====================================
 var matriz = muestras.errorMatrix('clase', 'pred');
@@ -171,21 +126,12 @@ print('4. Exactitud del usuario por clase (1 − comisión):', matriz.consumersA
 // píxeles cuya primera detección es anterior o igual a la fecha del perímetro.
 var HA = ee.Image.pixelArea().divide(1e4);
 
-if (REFERENCIAS.length === 0) {
-  print('5. AVISO: no hay perímetros de Copernicus EMS en REFERENCIAS (bloque 0).');
-}
-
 var tablaRef = ee.FeatureCollection(REFERENCIAS.map(function (r) {
   // Solo los polígonos de colada (el paquete de EMS puede traer otros objetos)
   var lavaEMS = ee.FeatureCollection(r.asset).filter(ee.Filter.eq('obj_desc', 'Lava flow'));
   var ref = ee.Image(0).paint(lavaEMS, 1).rename('ref').clip(aoi);
   var dia = ee.Date(r.fecha).difference(INICIO_ERUPCION, 'day');
   var nuestro = llegadaFiable.lte(dia).unmask(0).rename('pred').clip(aoi);
-
-  // Mapa de acuerdo: 1 = solo referencia, 2 = solo nuestro mapa, 3 = ambos
-  var acuerdo = nuestro.multiply(2).add(ref).selfMask();
-  Map.addLayer(acuerdo, {min: 1, max: 3, palette: ['0000ff', 'ff0000', '800080']},
-    '5. Acuerdo ' + r.fecha + ' (azul: solo EMS · rojo: solo nuestro · morado: ambos)', false);
 
   var s = HA.multiply(nuestro).rename('mapa')
     .addBands(HA.multiply(ref).rename('ems'))
@@ -251,13 +197,6 @@ print('6. Puntos de entrenamiento / prueba:', entrenamiento.size(), prueba.size(
 var rf = ee.Classifier.smileRandomForest(100).train({
   features: entrenamiento, classProperty: 'clase', inputProperties: predictores.bandNames()
 });
-var clasificado = predictores.classify(rf).clip(aoi);
-Map.addLayer(clasificado.selfMask(), {palette: ['ff00ff']}, '6a. Clasificación Random Forest', false);
-
-Map.addLayer(pred.add(clasificado.multiply(2)).selfMask(),
-  {min: 1, max: 3, palette: ['ffa500', 'ff00ff', '800000']},
-  '6b. Umbral frente a RF (naranja: solo umbral · rosa: solo RF · granate: ambos)', false);
-
 var matrizRF = prueba.classify(rf).errorMatrix('clase', 'classification');
 print('6. Matriz RF (puntos de prueba):', matrizRF);
 print('6. Exactitud RF (prueba):', matrizRF.accuracy());
@@ -267,7 +206,6 @@ var matrizUmbralPrueba = pred.sampleRegions({
 }).errorMatrix('clase', 'pred');
 print('6. Matriz UMBRAL (mismos puntos de prueba):', matrizUmbralPrueba);
 print('6. Exactitud UMBRAL (mismos puntos de prueba):', matrizUmbralPrueba.accuracy());
-print('6. Importancia de las variables:', ee.Dictionary(rf.explain()).get('importance'));
 
 // ===== 7. GUARDAR LOS PUNTOS DE VALIDACIÓN COMO ASSET ========================
 // El enunciado pide compartir los puntos propios con permiso de lectura e
