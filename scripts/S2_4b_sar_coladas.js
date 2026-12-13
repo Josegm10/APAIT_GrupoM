@@ -3,13 +3,12 @@
  * CARTOGRAFÍA DE COLADAS CON SENTINEL-1 (SAR) EN UNA FECHA CON PENACHO
  *
  * Caso: erupción del Tajogaite (La Palma), 19 sep – 13 dic 2021 (IGN).
- * El enunciado pide Sentinel-1 en las fechas con ceniza o nubes. A finales de
- * septiembre el penacho tapa Sentinel-2 (S3_2a detecta solo el 22 % de la
- * colada de Copernicus EMS del 28 sep); el radar atraviesa la ceniza.
+ * A finales de septiembre el penacho tapa Sentinel-2 (S3_2a detecta solo el 22 %
+ * de la colada de EMS del 28 sep), asi que probamos con radar.
  *
  * Cambios mínimos respecto a la demo de inundación:
- *  - El agua baja la señal, pero la lava puede subirla o bajarla: se umbraliza
- *    el VALOR ABSOLUTO del cambio en lugar de VV post.
+ *  - El agua baja la señal, pero la lava puede subirla o bajarla, asi que
+ *    umbralizamos |cambio de VV| en lugar de VV post.
  *  - La pendiente máxima pasa de 5° a un parámetro: con 5° se perdería casi
  *    toda la ladera de Cumbre Vieja por la que bajan las coladas.
  ******************************************************************************/
