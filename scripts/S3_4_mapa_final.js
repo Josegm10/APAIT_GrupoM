@@ -141,7 +141,7 @@ panel.add(ui.Label('APAIT · Grado en Ingeniería Informática · Grupo M', {fon
 ui.root.insert(0, panel);
 
 // ===== 6. EXPORTACIONES =====================================================
-// Sistema de referencia que pide el enunciado para La Palma: WGS84 / UTM 28N
+// WGS84 / UTM 28N, el huso de Canarias.
 var CRS = 'EPSG:32628';
 
 // 6a. Ráster del día de primera detección (GeoTIFF)
