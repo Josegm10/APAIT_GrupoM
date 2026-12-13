@@ -101,8 +101,8 @@ if (typeof puntosAfectado !== 'undefined' && typeof puntosNoAfectado !== 'undefi
   dibujados = ee.FeatureCollection(puntosAfectado).map(function (f) { return f.set('clase', 1); })
     .merge(ee.FeatureCollection(puntosNoAfectado).map(function (f) { return f.set('clase', 0); }));
 }
-// La validación se hace SIEMPRE con el asset compartido: así todas las cuentas
-// obtienen las mismas cifras (también el reparto al azar del Random Forest).
+// Validamos siempre con el asset compartido para que en cualquier cuenta
+// salgan las mismas cifras (también el reparto al azar del Random Forest).
 validacion = ee.FeatureCollection(PUNTOS_ASSET);
 print('2. Validación con los puntos fotointerpretados del asset:', PUNTOS_ASSET);
 
@@ -200,7 +200,7 @@ var rf = ee.Classifier.smileRandomForest(100).train({
 var matrizRF = prueba.classify(rf).errorMatrix('clase', 'classification');
 print('6. Matriz RF (puntos de prueba):', matrizRF);
 print('6. Exactitud RF (prueba):', matrizRF.accuracy());
-// Comparación justa: el método de umbral evaluado en los MISMOS puntos de prueba
+// el umbral sobre los mismos puntos de prueba, para compararlo con el Random Forest.
 var matrizUmbralPrueba = pred.sampleRegions({
   collection: prueba, properties: ['clase'], scale: ESCALA, tileScale: 4
 }).errorMatrix('clase', 'pred');
@@ -208,9 +208,8 @@ print('6. Matriz UMBRAL (mismos puntos de prueba):', matrizUmbralPrueba);
 print('6. Exactitud UMBRAL (mismos puntos de prueba):', matrizUmbralPrueba.accuracy());
 
 // ===== 7. GUARDAR LOS PUNTOS DE VALIDACIÓN COMO ASSET ========================
-// El enunciado pide compartir los puntos propios con permiso de lectura e
-// indicar su ruta en el README. Esta tarea (pestaña Tasks) guarda los puntos
-// dibujados en PUNTOS_ASSET; después se comparte el asset con "Anyone can read".
+// Guarda los puntos dibujados en PUNTOS_ASSET (pestaña Tasks). Luego el asset
+// se comparte con "Anyone can read".
 if (dibujados !== null) {
   Export.table.toAsset({
     collection: dibujados, description: 'puntos_validacion_lapalma',
