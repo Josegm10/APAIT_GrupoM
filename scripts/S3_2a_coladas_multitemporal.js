@@ -2,10 +2,9 @@
  * APAIT · Proyecto GEE · Grupo M · Script S3_2a 
  * CARTOGRAFÍA MULTITEMPORAL: AVANCE DE LAS COLADAS DEL TAJOGAITE
  *
- * Caso: erupción del Tajogaite (Cumbre Vieja, La Palma),
- *       19 de septiembre – 13 de diciembre de 2021 (85 días; IGN).
- * Los umbrales de lava son orientativos: ajustadlos con el Inspector
- * (y con el histograma y Otsu del script S2_3).
+ * Caso: erupción del Tajogaite (Cumbre Vieja, La Palma), 19 sept – 13 dic 2021 
+ * (85 días según el IGN). Umbrales elegidos con el Inspector y comprobados
+ * con Otsu en S2_3.
  ******************************************************************************/
 
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
@@ -14,7 +13,7 @@ var aoi = ee.Geometry.Polygon([[
   [-17.97, 28.595], [-17.85, 28.595], [-17.85, 28.655], [-17.97, 28.655], [-17.97, 28.595]
 ]]);
 var PRE      = ['2021-07-01', '2021-09-18'];   // antes de la erupción
-var ERUPCION = ['2021-09-19', '2021-12-14'];   // la fecha final de filterDate no se incluye
+var ERUPCION = ['2021-09-19', '2021-12-14'];   // filterDate no incluye el último día, por eso el 14
 var ESCALA   = 20;
 var INICIO_ERUPCION = ee.Date(ERUPCION[0]);
 
@@ -22,8 +21,8 @@ Map.centerObject(aoi, 12);
 Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
 
 // ===== 1. DATOS: SENTINEL-2 NIVEL 2A ========================================
-// En España en 2021 el nivel 2A tiene cobertura completa (en el ejemplo de
-// Kīlauea se usaba el 1C porque en 2018, fuera de Europa, no la tenía).
+// L2A en vez de L1C: en 2021 ya hay cobertura completa en Canarias.
+// (la demo de Kīlauea usaba 1C porque en 2018 no la había).
 var S2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED');
 var CS = ee.ImageCollection('GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED');
 var BANDAS = ['B2', 'B3', 'B4', 'B8', 'B11', 'B12'];
@@ -62,7 +61,7 @@ Map.addLayer(escenaEj, visSWIR, '2. S2 durante la erupción (lava caliente en ro
 var UMBRAL_B12      = 0.30;
 var UMBRAL_NIR_LAVA = 0.08;   // ajustado: B8 mediana lava 0.057, ceniza 0.10–0.16 (tabla de sensibilidad)
 var CAIDA_NIR       = 0.15;   // ajustado con el Inspector: mar cae 0.09, lava 0.34
-var MIN_DETECCIONES = 5;      // ajustado: la ceniza persiste pocas fechas, la lava muchas (tabla de sensibilidad)
+var MIN_DETECCIONES = 5;      // ajustado: la ceniza sale en pocas fechas, la lava en muchas (tabla de sensibilidad)
 
 function lava(img) {
   var caliente = img.select('B12').gt(img.select('B8'))
@@ -133,10 +132,9 @@ print(ui.Chart.feature.byFeature({
 }));
 
 // ===== 7. NUEVA TIERRA GANADA AL MAR (fajanas) ===============================
-// Píxeles que eran agua antes (MNDWI > 0) y que ya no lo son después.
-// No se usa la detección de lava: al entrar en el mar la lava genera vapor,
-// que Cloud Score+ enmascara como nube, y esos píxeles casi no se detectan.
-// Las medianas antes/después también eliminan los reflejos del sol en el mar.
+// Agua antes (MNDWI > 0) que ya no es agua en ene-mar 2022.
+// No usamos la detección de lava porque donde entra al mar hay vapor,
+// Cloud Score+ lo quita como nube y casi no salía nada (2,8 ha)
 var POST_COSTA = ['2022-01-01', '2022-03-31'];
 var postCosta = S2.filterBounds(aoi).filterDate(POST_COSTA[0], POST_COSTA[1])
   .linkCollection(CS, ['cs_cdf']).map(mascaraS2).median().clip(aoi);
